@@ -6,3 +6,7 @@ client/node_modules/
 !.env.example
 coverage/
 *.log
+*.db
+*.db-shm
+*.db-wal
+prisma/*.db*

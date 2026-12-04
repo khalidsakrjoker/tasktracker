@@ -1,4 +1,4 @@
-const CACHE_NAME = "tasktracker-cache-v3";
+const CACHE_NAME = "tasktracker-cache-v4";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
@@ -37,8 +37,8 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(event.request.url);
 
-  // Let API requests bypass cache completely
-  if (url.pathname.startsWith("/api/")) {
+  // Let API and user media uploads bypass cache completely
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/uploads/")) {
     return;
   }
 
