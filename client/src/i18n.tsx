@@ -113,6 +113,40 @@ export interface Translations {
   tasksWord: string;
   noMatchingTasks: string;
 
+  // Quick Status & Type Filters + Completed Tasks Archive
+  filterByStatus: string;
+  filterAllTypes: string;
+  statusActiveToday: string;
+  statusNotStarted: string;
+  statusInProgress: string;
+  statusBacklog: string;
+  statusDone: string;
+  statusAll: string;
+  statusBannerBacklog: string;
+  statusBannerDone: string;
+  statusBannerAll: string;
+  statusLabel: string;
+  completedView: string;
+  completedViewBadge: string;
+  completedTitle: string;
+  completedSubtitle: string;
+  completedSearchPlaceholder: string;
+  completedEmpty: string;
+  completedTodayStat: string;
+  completedWeekStat: string;
+  completedTotalStat: string;
+  completedAtLabel: string;
+  periodAll: string;
+  periodToday: string;
+  period7Days: string;
+  period30Days: string;
+  reopenToToday: string;
+  reopenAndStart: string;
+  reopenToBacklog: string;
+  backToFocusBtn: string;
+  openCompletedArchiveBtn: string;
+  backlogSearchPlaceholder: string;
+
   // Clients CRM
   clientsTitle: string;
   clientsSubtitle: string;
@@ -288,6 +322,39 @@ const translations: Record<Language, Translations> = {
     tasksWord: "tasks",
     noMatchingTasks: "No tasks match the active filters.",
 
+    filterByStatus: "Status:",
+    filterAllTypes: "All Types",
+    statusActiveToday: "Active Today",
+    statusNotStarted: "Not Started",
+    statusInProgress: "In Progress",
+    statusBacklog: "Waiting / Backlog",
+    statusDone: "Completed",
+    statusAll: "All Statuses",
+    statusBannerBacklog: "Showing deferred Backlog tasks — move any task to Today Focus or start working on it directly.",
+    statusBannerDone: "Showing Completed tasks — if a bug or issue is discovered, reopen any task back to Today Focus or In Progress.",
+    statusBannerAll: "Showing all tasks across every status (Not Started, In Progress, Waiting, Completed).",
+    statusLabel: "Task Status",
+    completedView: "Completed Tasks",
+    completedViewBadge: "Done",
+    completedTitle: "Completed Tasks Archive",
+    completedSubtitle: "Browse and filter all finished tasks by project, client, type, or timeframe — reopen any task instantly if issues appear.",
+    completedSearchPlaceholder: "Search completed tasks by title, details, client, or project...",
+    completedEmpty: "No completed tasks match your filters.",
+    completedTodayStat: "Done Today",
+    completedWeekStat: "Last 7 Days",
+    completedTotalStat: "Total Completed",
+    completedAtLabel: "Completed",
+    periodAll: "All Time",
+    periodToday: "Today",
+    period7Days: "Last 7 Days",
+    period30Days: "Last 30 Days",
+    reopenToToday: "Reopen",
+    reopenAndStart: "Reopen & Start",
+    reopenToBacklog: "To Backlog",
+    backToFocusBtn: "Back to Today Focus",
+    openCompletedArchiveBtn: "Full Archive",
+    backlogSearchPlaceholder: "Search backlog tasks...",
+
     clientsTitle: "Clients & Stakeholders Directory",
     clientsSubtitle: "Manage client contacts, software requests, and project associations seamlessly.",
     newClientBtn: "New Client",
@@ -456,6 +523,39 @@ const translations: Record<Language, Translations> = {
     ofTotalTasks: "من أصل",
     tasksWord: "مهمة",
     noMatchingTasks: "لا توجد مهام تطابق معايير الفلترة المحددة.",
+
+    filterByStatus: "الحالة:",
+    filterAllTypes: "كل الأنواع",
+    statusActiveToday: "نشط اليوم",
+    statusNotStarted: "لم يبدأ",
+    statusInProgress: "جاري التنفيذ",
+    statusBacklog: "انتظار",
+    statusDone: "تم التنفيذ",
+    statusAll: "الكل",
+    statusBannerBacklog: "تعرض الآن مهام الانتظار المؤجلة — يمكنك إعادتها للتركيز اليومي أو بدء تنفيذها مباشرة.",
+    statusBannerDone: "تعرض الآن المهام المنفذة — لو اكتشفت أي خطأ أو ملاحظة يمكنك إعادة فتح المهمة لليوم أو بدء العمل عليها فوراً.",
+    statusBannerAll: "تعرض الآن جميع المهام بمختلف حالاتها (لم يبدأ، جاري التنفيذ، انتظار، تم التنفيذ).",
+    statusLabel: "حالة المهمة",
+    completedView: "سجل المهام المنفذة",
+    completedViewBadge: "المنجز",
+    completedTitle: "سجل المهام المنفذة والمؤرشفة",
+    completedSubtitle: "ابحث وفلتر المهام التي تم إنجازها حسب المشروع أو العميل أو النوع أو الفترة الزمنية، وأعد فتح أي مهمة فوراً عند اكتشاف أخطاء.",
+    completedSearchPlaceholder: "ابحث في المهام المنفذة بالعنوان أو التفاصيل أو العميل أو المشروع...",
+    completedEmpty: "لا توجد مهام منفذة تطابق معايير البحث الحالية.",
+    completedTodayStat: "منجز اليوم",
+    completedWeekStat: "آخر 7 أيام",
+    completedTotalStat: "إجمالي المنفذ",
+    completedAtLabel: "تم التنفيذ",
+    periodAll: "كل الفترات",
+    periodToday: "اليوم",
+    period7Days: "آخر 7 أيام",
+    period30Days: "آخر 30 يوم",
+    reopenToToday: "إعادة فتح",
+    reopenAndStart: "فتح وبدء",
+    reopenToBacklog: "للانتظار",
+    backToFocusBtn: "العودة للتركيز اليومي",
+    openCompletedArchiveBtn: "فتح السجل الكامل",
+    backlogSearchPlaceholder: "بحث في مهام الانتظار...",
 
     clientsTitle: "دليل العملاء والمستفيدين",
     clientsSubtitle: "سجل عملاء المشروعات؛ تواصل معهم وتابع طلباتهم بدون نسيان.",

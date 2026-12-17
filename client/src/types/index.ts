@@ -31,19 +31,26 @@ export interface Client {
   };
 }
 
+export type TaskType = "bug" | "feature" | "tweak" | "support";
+export type TaskPriority = "P1" | "P2" | "P3";
+export type TaskStatus = "backlog" | "today" | "in_progress" | "done";
+export type FocusStatusFilter = "active" | TaskStatus | "all";
+export type ActiveAppView = "focus" | "project" | "clients" | "completed";
+
 export interface Task {
   id: number;
   title: string;
   details?: string;
   imageUrl?: string | null;
   audioUrl?: string | null;
-  type: "bug" | "feature" | "tweak" | "support";
-  priority: "P1" | "P2" | "P3";
-  status: "backlog" | "today" | "in_progress" | "done";
+  type: TaskType;
+  priority: TaskPriority;
+  status: TaskStatus;
   sortOrder?: number;
   estimatedMinutes?: number;
   dueDate?: string;
   completedAt?: string;
+  updatedAt?: string;
   projectId: number;
   clientId?: number;
   project?: {

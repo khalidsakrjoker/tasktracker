@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useState, useMemo } from "react";
 import { Task } from "../types";
 import { useI18n } from "../i18n";
 import { parseImageUrls } from "../utils/imageCompressor";
+import { matchesTaskSearch, getTaskTypeLabel } from "../utils/taskFilters";
 import { TaskAudioPlayer } from "./TaskAudioPlayer";
 
 interface BacklogDrawerProps {
@@ -24,17 +25,37 @@ export const BacklogDrawer: React.FC<BacklogDrawerProps> = ({
   onPreviewImage
 }) => {
   const { t, lang } = useI18n();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedProjectId, setSelectedProjectId] = useState<number | "all">("all");
+
+  const projectsInBacklog = useMemo(() => {
+    const map = new Map<number, { id: number; name: string; color: string; count: number }>();
+    for (const tk of tasks) {
+      if (!tk.project) continue;
+      const existing = map.get(tk.project.id);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        map.set(tk.project.id, {
+          id: tk.project.id,
+          name: tk.project.name,
+          color: tk.project.color,
+          count: 1
+        });
+      }
+    }
+    return Array.from(map.values());
+  }, [tasks]);
+
+  const filteredTasks = useMemo(() => {
+    return tasks.filter((tk) => {
+      if (selectedProjectId !== "all" && tk.projectId !== selectedProjectId) return false;
+      if (!matchesTaskSearch(tk, searchQuery)) return false;
+      return true;
+    });
+  }, [tasks, selectedProjectId, searchQuery]);
 
   if (!isOpen) return null;
-
-  const getTypeLabel = (type: string) => {
-    switch (type) {
-      case "bug": return `🐞 ${t("typeBug")}`;
-      case "feature": return `✨ ${t("typeFeature")}`;
-      case "tweak": return `⚡ ${t("typeTweak")}`;
-      default: return `📞 ${t("typeSupport")}`;
-    }
-  };
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm animate-fade-in">
@@ -68,6 +89,63 @@ export const BacklogDrawer: React.FC<BacklogDrawerProps> = ({
             </button>
           </div>
 
+          {/* Quick Search & Project Chips inside Backlog Drawer */}
+          {tasks.length > 0 && (
+            <div className="space-y-2">
+              <div className="relative">
+                <i className="fa-solid fa-magnifying-glass absolute start-3 top-1/2 -translate-y-1/2 text-[11px] text-theme-textMuted pointer-events-none"></i>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t("backlogSearchPlaceholder")}
+                  className="w-full bg-theme-input border border-theme-border rounded-xl ps-8 pe-8 py-2 text-xs text-theme-text placeholder-theme-textMuted focus:outline-none focus:border-amber-500"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="absolute end-2.5 top-1/2 -translate-y-1/2 text-theme-textMuted hover:text-theme-text text-xs"
+                  >
+                    <i className="fa-solid fa-xmark"></i>
+                  </button>
+                )}
+              </div>
+
+              {projectsInBacklog.length > 1 && (
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedProjectId("all")}
+                    className={`shrink-0 whitespace-nowrap text-[11px] px-2.5 py-1 rounded-lg border font-medium transition ${
+                      selectedProjectId === "all"
+                        ? "bg-amber-500/15 border-amber-500 text-amber-500 font-bold"
+                        : "bg-theme-input border-theme-border text-theme-textMuted hover:text-theme-text"
+                    }`}
+                  >
+                    {t("filterAllProjects")} ({tasks.length})
+                  </button>
+                  {projectsInBacklog.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setSelectedProjectId(selectedProjectId === p.id ? "all" : p.id)}
+                      className={`shrink-0 whitespace-nowrap text-[11px] px-2.5 py-1 rounded-lg border font-medium flex items-center gap-1.5 transition ${
+                        selectedProjectId === p.id
+                          ? "bg-amber-500/15 border-amber-500 text-amber-500 font-bold"
+                          : "bg-theme-input border-theme-border text-theme-textSecondary hover:text-theme-text"
+                      }`}
+                    >
+                      <span className="w-2 h-2 rounded-full" style={{ backgroundColor: p.color }}></span>
+                      <span>{p.name}</span>
+                      <span className="text-[10px] font-mono opacity-80">({p.count})</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Tasks List */}
           {tasks.length === 0 ? (
             <div className="py-16 text-center space-y-3">
@@ -76,9 +154,13 @@ export const BacklogDrawer: React.FC<BacklogDrawerProps> = ({
               </div>
               <p className="text-sm font-medium text-theme-textSecondary">{t("backlogEmpty")}</p>
             </div>
+          ) : filteredTasks.length === 0 ? (
+            <div className="py-12 text-center space-y-2">
+              <p className="text-xs text-theme-textMuted">{t("noMatchingTasks")}</p>
+            </div>
           ) : (
-            <div className="space-y-3 max-h-[calc(100vh-160px)] overflow-y-auto pr-1">
-              {tasks.map((task) => (
+            <div className="space-y-3 max-h-[calc(100vh-250px)] overflow-y-auto pr-1">
+              {filteredTasks.map((task) => (
                 <div
                   key={task.id}
                   className="p-4 rounded-xl bg-theme-elevated/70 border border-theme-border hover:border-amber-500/40 transition-all shadow-xs space-y-3"
@@ -93,7 +175,7 @@ export const BacklogDrawer: React.FC<BacklogDrawerProps> = ({
                         {task.project?.name}
                       </span>
                       <span className="text-[10px] text-theme-textSecondary bg-theme-card px-1.5 py-0.5 rounded border border-theme-border">
-                        {getTypeLabel(task.type)}
+                        {getTaskTypeLabel(task.type, t)}
                       </span>
                       <span
                         className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${

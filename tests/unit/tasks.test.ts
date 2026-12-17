@@ -38,7 +38,16 @@ describe("Projects & Tasks Services", () => {
     // Update status to done
     const updated = await TasksService.updateTask(task.id, { status: "done" });
     expect(updated.status).toBe("done");
-    expect(updated.completedAt).toBeDefined();
+    expect(updated.completedAt).not.toBeNull();
+
+    // Verify completed task appears in status=done filter
+    const completedList = await TasksService.listTasks({ status: "done", projectId: sajda.id });
+    expect(completedList.some((t) => t.id === task.id)).toBe(true);
+
+    // Reopen completed task back to today
+    const reopened = await TasksService.updateTask(task.id, { status: "today" });
+    expect(reopened.status).toBe("today");
+    expect(reopened.completedAt).toBeNull();
 
     // Clean up
     await TasksService.deleteTask(task.id);

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Project, Client } from "../types";
+import { Project, Client, FocusStatusFilter, TaskType } from "../types";
 import { useI18n } from "../i18n";
 
 interface TodayFilterBarProps {
@@ -9,6 +9,10 @@ interface TodayFilterBarProps {
   onSelectProject: (id: number | "all") => void;
   selectedClientId: number | "all";
   onSelectClient: (id: number | "all") => void;
+  selectedStatus: FocusStatusFilter;
+  onSelectStatus: (status: FocusStatusFilter) => void;
+  selectedType: TaskType | "all";
+  onSelectType: (type: TaskType | "all") => void;
   searchQuery: string;
   onSearchChange: (q: string) => void;
   onClearFilters: () => void;
@@ -16,6 +20,7 @@ interface TodayFilterBarProps {
   filteredTasks: number;
   tasksByProject: Record<number, number>;
   tasksByClient: Record<number, number>;
+  statusCounts: Record<FocusStatusFilter, number>;
 }
 
 export const TodayFilterBar: React.FC<TodayFilterBarProps> = ({
@@ -25,13 +30,18 @@ export const TodayFilterBar: React.FC<TodayFilterBarProps> = ({
   onSelectProject,
   selectedClientId,
   onSelectClient,
+  selectedStatus,
+  onSelectStatus,
+  selectedType,
+  onSelectType,
   searchQuery,
   onSearchChange,
   onClearFilters,
   totalTasks,
   filteredTasks,
   tasksByProject,
-  tasksByClient
+  tasksByClient,
+  statusCounts
 }) => {
   const { t, lang } = useI18n();
 
@@ -47,6 +57,10 @@ export const TodayFilterBar: React.FC<TodayFilterBarProps> = ({
   const clientRef = useRef<HTMLDivElement>(null);
   const clientSearchInputRef = useRef<HTMLInputElement>(null);
 
+  // Type Dropdown State
+  const [isTypeOpen, setIsTypeOpen] = useState(false);
+  const typeRef = useRef<HTMLDivElement>(null);
+
   // Click outside listener for dropdowns
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -55,6 +69,9 @@ export const TodayFilterBar: React.FC<TodayFilterBarProps> = ({
       }
       if (clientRef.current && !clientRef.current.contains(e.target as Node)) {
         setIsClientOpen(false);
+      }
+      if (typeRef.current && !typeRef.current.contains(e.target as Node)) {
+        setIsTypeOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -76,6 +93,8 @@ export const TodayFilterBar: React.FC<TodayFilterBarProps> = ({
   const hasActiveFilters =
     selectedProjectId !== "all" ||
     selectedClientId !== "all" ||
+    selectedStatus !== "active" ||
+    selectedType !== "all" ||
     searchQuery.trim().length > 0;
 
   const currentProject =
@@ -87,6 +106,67 @@ export const TodayFilterBar: React.FC<TodayFilterBarProps> = ({
     selectedClientId === "all"
       ? null
       : clients.find((c) => c.id === selectedClientId);
+
+  const typeOptions: Array<{ value: TaskType | "all"; label: string }> = [
+    { value: "all", label: t("filterAllTypes") },
+    { value: "bug", label: `🐞 ${t("typeBug")}` },
+    { value: "feature", label: `✨ ${t("typeFeature")}` },
+    { value: "tweak", label: `⚡ ${t("typeTweak")}` },
+    { value: "support", label: `📞 ${t("typeSupport")}` }
+  ];
+
+  const currentTypeOption = typeOptions.find((opt) => opt.value === selectedType) || typeOptions[0];
+
+  const statusOptions: Array<{
+    key: FocusStatusFilter;
+    label: string;
+    icon: string;
+    activeClass: string;
+    badgeClass: string;
+  }> = [
+    {
+      key: "active",
+      label: t("statusActiveToday"),
+      icon: "fa-solid fa-bullseye",
+      activeClass: "bg-blue-600/15 border-blue-500 text-blue-400 font-bold shadow-xs",
+      badgeClass: "bg-blue-500/20 text-blue-400"
+    },
+    {
+      key: "today",
+      label: t("statusNotStarted"),
+      icon: "fa-regular fa-circle",
+      activeClass: "bg-sky-500/15 border-sky-500 text-sky-400 font-bold shadow-xs",
+      badgeClass: "bg-sky-500/20 text-sky-400"
+    },
+    {
+      key: "in_progress",
+      label: t("statusInProgress"),
+      icon: "fa-solid fa-play",
+      activeClass: "bg-amber-500/15 border-amber-500 text-amber-400 font-bold shadow-xs",
+      badgeClass: "bg-amber-500/20 text-amber-400"
+    },
+    {
+      key: "backlog",
+      label: t("statusBacklog"),
+      icon: "fa-solid fa-inbox",
+      activeClass: "bg-orange-500/15 border-orange-500 text-orange-400 font-bold shadow-xs",
+      badgeClass: "bg-orange-500/20 text-orange-400"
+    },
+    {
+      key: "done",
+      label: t("statusDone"),
+      icon: "fa-solid fa-circle-check",
+      activeClass: "bg-emerald-500/15 border-emerald-500 text-emerald-400 font-bold shadow-xs",
+      badgeClass: "bg-emerald-500/20 text-emerald-400"
+    },
+    {
+      key: "all",
+      label: t("statusAll"),
+      icon: "fa-solid fa-layer-group",
+      activeClass: "bg-indigo-500/15 border-indigo-500 text-indigo-400 font-bold shadow-xs",
+      badgeClass: "bg-indigo-500/20 text-indigo-400"
+    }
+  ];
 
   // Filter projects by search
   const filteredProjectsList = projects.filter((p) => {
@@ -108,14 +188,16 @@ export const TodayFilterBar: React.FC<TodayFilterBarProps> = ({
     return matchName || matchPhone || matchCompany;
   });
 
-  // Projects that have active tasks today (for quick chips)
+  // Projects that have tasks in the current scope (or currently selected)
   const activeProjectsForChips = projects.filter(
-    (p) => (tasksByProject[p.id] || 0) > 0
+    (p) => (tasksByProject[p.id] || 0) > 0 || selectedProjectId === p.id
   );
 
+  const projectChipTotal = Object.values(tasksByProject).reduce((sum, count) => sum + count, 0);
+
   return (
-    <div className="bg-theme-card/80 border border-theme-border rounded-2xl p-3 sm:p-4 space-y-3 shadow-xs">
-      {/* Top Filter Controls: Search + Searchable Project Select + Searchable Client Select */}
+    <div className="bg-theme-card/80 border border-theme-border rounded-2xl p-3 sm:p-4 space-y-2.5 shadow-xs">
+      {/* Row 1: Search + Project Select + Client Select + Type Select */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
         {/* Realtime Search Input */}
         <div className="relative flex-1 min-w-0">
@@ -139,12 +221,13 @@ export const TodayFilterBar: React.FC<TodayFilterBarProps> = ({
         </div>
 
         {/* Searchable Project Combobox Dropdown */}
-        <div ref={projectRef} className="relative w-full sm:w-auto sm:min-w-[190px]">
+        <div ref={projectRef} className="relative w-full sm:w-auto sm:min-w-[175px]">
           <button
             type="button"
             onClick={() => {
               setIsProjectOpen(!isProjectOpen);
               setIsClientOpen(false);
+              setIsTypeOpen(false);
             }}
             className={`w-full py-2 px-3 rounded-xl border text-xs flex items-center justify-between gap-2 transition shadow-xs cursor-pointer ${
               selectedProjectId !== "all"
@@ -178,10 +261,8 @@ export const TodayFilterBar: React.FC<TodayFilterBarProps> = ({
             </div>
           </button>
 
-          {/* Project Searchable Popover Menu */}
           {isProjectOpen && (
             <div className="absolute z-40 top-full mt-1.5 w-72 max-w-[90vw] end-0 sm:start-0 bg-theme-card border border-theme-border rounded-xl shadow-2xl p-2 space-y-1.5 animate-scale-up">
-              {/* Search input inside project popover */}
               <div className="relative">
                 <i className="fa-solid fa-magnifying-glass absolute start-2.5 top-1/2 -translate-y-1/2 text-[10px] text-theme-textMuted"></i>
                 <input
@@ -194,7 +275,6 @@ export const TodayFilterBar: React.FC<TodayFilterBarProps> = ({
                 />
               </div>
 
-              {/* All Projects Option */}
               <div className="max-h-56 overflow-y-auto space-y-0.5 pt-1">
                 <button
                   type="button"
@@ -214,11 +294,10 @@ export const TodayFilterBar: React.FC<TodayFilterBarProps> = ({
                     <span>{t("filterAllProjects")}</span>
                   </div>
                   <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-theme-elevated text-theme-textMuted">
-                    {totalTasks}
+                    {projectChipTotal}
                   </span>
                 </button>
 
-                {/* Project List */}
                 {filteredProjectsList.map((p) => {
                   const count = tasksByProject[p.id] || 0;
                   const isSelected = selectedProjectId === p.id;
@@ -265,12 +344,13 @@ export const TodayFilterBar: React.FC<TodayFilterBarProps> = ({
         </div>
 
         {/* Searchable Client Combobox Dropdown */}
-        <div ref={clientRef} className="relative w-full sm:w-auto sm:min-w-[190px]">
+        <div ref={clientRef} className="relative w-full sm:w-auto sm:min-w-[175px]">
           <button
             type="button"
             onClick={() => {
               setIsClientOpen(!isClientOpen);
               setIsProjectOpen(false);
+              setIsTypeOpen(false);
             }}
             className={`w-full py-2 px-3 rounded-xl border text-xs flex items-center justify-between gap-2 transition shadow-xs cursor-pointer ${
               selectedClientId !== "all"
@@ -294,7 +374,6 @@ export const TodayFilterBar: React.FC<TodayFilterBarProps> = ({
             </div>
           </button>
 
-          {/* Client Searchable Popover Menu */}
           {isClientOpen && (
             <div className="absolute z-40 top-full mt-1.5 w-72 max-w-[90vw] end-0 bg-theme-card border border-theme-border rounded-xl shadow-2xl p-2 space-y-1.5 animate-scale-up">
               <div className="relative">
@@ -309,7 +388,6 @@ export const TodayFilterBar: React.FC<TodayFilterBarProps> = ({
                 />
               </div>
 
-              {/* All Clients Option */}
               <div className="max-h-56 overflow-y-auto space-y-0.5 pt-1">
                 <button
                   type="button"
@@ -333,7 +411,6 @@ export const TodayFilterBar: React.FC<TodayFilterBarProps> = ({
                   </span>
                 </button>
 
-                {/* Clients List */}
                 {filteredClientsList.map((c) => {
                   const count = tasksByClient[c.id] || 0;
                   const isSelected = selectedClientId === c.id;
@@ -378,49 +455,140 @@ export const TodayFilterBar: React.FC<TodayFilterBarProps> = ({
             </div>
           )}
         </div>
-      </div>
 
-      {/* Row 2: Quick Project Chips for instant 1-click filtering + Active Filter Pills */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-1 border-t border-theme-border/50">
-        {/* Quick Project Filter Chips */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 max-w-full">
-          <span className="text-[11px] text-theme-textMuted font-medium me-1 flex items-center gap-1">
-            <i className="fa-solid fa-bolt-lightning text-amber-500 text-[10px]"></i>
-            <span>{lang === "ar" ? "تصفية سريعة:" : "Quick Filter:"}</span>
-          </span>
-
+        {/* Task Type Combobox Dropdown */}
+        <div ref={typeRef} className="relative w-full sm:w-auto sm:min-w-[145px]">
           <button
             type="button"
-            onClick={() => onSelectProject("all")}
-            className={`text-[11px] px-2.5 py-1 rounded-lg border font-medium transition-all ${
-              selectedProjectId === "all"
-                ? "bg-theme-elevated border-blue-500 text-blue-500 font-bold shadow-xs"
-                : "bg-theme-input border-theme-border text-theme-textMuted hover:text-theme-text"
+            onClick={() => {
+              setIsTypeOpen(!isTypeOpen);
+              setIsProjectOpen(false);
+              setIsClientOpen(false);
+            }}
+            className={`w-full py-2 px-3 rounded-xl border text-xs flex items-center justify-between gap-2 transition shadow-xs cursor-pointer ${
+              selectedType !== "all"
+                ? "bg-cyan-600/10 border-cyan-500 text-cyan-400 font-bold"
+                : "bg-theme-input border-theme-border text-theme-textSecondary hover:border-cyan-500/50"
             }`}
           >
-            {t("filterAllProjects")} ({totalTasks})
+            <div className="flex items-center gap-2 truncate">
+              {selectedType === "all" && (
+                <i className="fa-solid fa-tags text-cyan-400 text-xs shrink-0"></i>
+              )}
+              <span className="truncate">{currentTypeOption.label}</span>
+            </div>
+            <i className={`fa-solid fa-chevron-${isTypeOpen ? "up" : "down"} text-[10px] text-theme-textMuted shrink-0`}></i>
           </button>
 
-          {activeProjectsForChips.map((p) => {
-            const isSelected = selectedProjectId === p.id;
-            const count = tasksByProject[p.id] || 0;
+          {isTypeOpen && (
+            <div className="absolute z-40 top-full mt-1.5 w-48 max-w-[90vw] end-0 bg-theme-card border border-theme-border rounded-xl shadow-2xl p-1.5 space-y-0.5 animate-scale-up">
+              {typeOptions.map((opt) => {
+                const isSelected = selectedType === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => {
+                      onSelectType(opt.value);
+                      setIsTypeOpen(false);
+                    }}
+                    className={`w-full px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between transition ${
+                      isSelected
+                        ? "bg-cyan-600/15 text-cyan-400 font-bold"
+                        : "text-theme-textSecondary hover:bg-theme-hover hover:text-theme-text"
+                    }`}
+                  >
+                    <span>{opt.label}</span>
+                    {isSelected && <i className="fa-solid fa-check text-[10px]"></i>}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Row 2: Quick Project Chips */}
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 pt-1.5 border-t border-theme-border/50 max-w-full">
+        <span className="text-[11px] text-theme-textMuted font-medium me-1 flex items-center gap-1 shrink-0 whitespace-nowrap">
+          <i className="fa-solid fa-bolt-lightning text-amber-500 text-[10px]"></i>
+          <span>{lang === "ar" ? "تصفية سريعة:" : "Quick Filter:"}</span>
+        </span>
+
+        <button
+          type="button"
+          onClick={() => onSelectProject("all")}
+          className={`shrink-0 whitespace-nowrap text-[11px] px-2.5 py-1 rounded-lg border font-medium transition-all ${
+            selectedProjectId === "all"
+              ? "bg-theme-elevated border-blue-500 text-blue-500 font-bold shadow-xs"
+              : "bg-theme-input border-theme-border text-theme-textMuted hover:text-theme-text"
+          }`}
+        >
+          {t("filterAllProjects")} ({projectChipTotal})
+        </button>
+
+        {activeProjectsForChips.map((p) => {
+          const isSelected = selectedProjectId === p.id;
+          const count = tasksByProject[p.id] || 0;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => onSelectProject(isSelected ? "all" : p.id)}
+              className={`shrink-0 whitespace-nowrap text-[11px] px-2.5 py-1 rounded-lg border font-medium flex items-center gap-1.5 transition-all ${
+                isSelected
+                  ? "bg-blue-600/15 border-blue-500 text-blue-400 font-bold shadow-xs"
+                  : "bg-theme-input border-theme-border text-theme-textSecondary hover:border-blue-500/40 hover:text-theme-text"
+              }`}
+            >
+              <span
+                className="w-2 h-2 rounded-full shrink-0"
+                style={{ backgroundColor: p.color }}
+              ></span>
+              <span>{p.name}</span>
+              <span className="text-[10px] font-mono opacity-80">({count})</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Row 3: Quick Status Filter Chips + Active Filter Stats & Reset */}
+      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2 pt-1.5 border-t border-theme-border/40">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 max-w-full">
+          <span className="text-[11px] text-theme-textMuted font-medium me-1 flex items-center gap-1 shrink-0 whitespace-nowrap">
+            <i className="fa-solid fa-sliders text-blue-400 text-[10px]"></i>
+            <span>{t("filterByStatus")}</span>
+          </span>
+
+          {statusOptions.map((opt) => {
+            const isSelected = selectedStatus === opt.key;
+            const count = statusCounts[opt.key] || 0;
             return (
               <button
-                key={p.id}
+                key={opt.key}
                 type="button"
-                onClick={() => onSelectProject(isSelected ? "all" : p.id)}
-                className={`text-[11px] px-2.5 py-1 rounded-lg border font-medium flex items-center gap-1.5 transition-all ${
+                onClick={() =>
+                  onSelectStatus(
+                    isSelected && opt.key !== "active" ? "active" : opt.key
+                  )
+                }
+                className={`shrink-0 whitespace-nowrap text-[11px] px-2.5 py-1 rounded-lg border font-medium flex items-center gap-1.5 transition-all ${
                   isSelected
-                    ? "bg-blue-600/15 border-blue-500 text-blue-400 font-bold shadow-xs"
-                    : "bg-theme-input border-theme-border text-theme-textSecondary hover:border-blue-500/40 hover:text-theme-text"
+                    ? opt.activeClass
+                    : "bg-theme-input border-theme-border text-theme-textSecondary hover:border-theme-borderSubtle hover:text-theme-text"
                 }`}
               >
+                <i className={`${opt.icon} text-[10px]`}></i>
+                <span>{opt.label}</span>
                 <span
-                  className="w-2 h-2 rounded-full shrink-0"
-                  style={{ backgroundColor: p.color }}
-                ></span>
-                <span>{p.name}</span>
-                <span className="text-[10px] font-mono opacity-80">({count})</span>
+                  className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
+                    isSelected
+                      ? opt.badgeClass
+                      : "bg-theme-elevated text-theme-textMuted"
+                  }`}
+                >
+                  {count}
+                </span>
               </button>
             );
           })}
@@ -428,14 +596,14 @@ export const TodayFilterBar: React.FC<TodayFilterBarProps> = ({
 
         {/* Filter Stats & Reset Button */}
         {hasActiveFilters && (
-          <div className="flex items-center gap-2 ms-auto">
-            <span className="text-[11px] text-theme-textMuted font-mono">
+          <div className="flex items-center gap-2 ms-auto shrink-0">
+            <span className="text-[11px] text-theme-textMuted font-mono whitespace-nowrap">
               {t("showingTasks")} <strong className="text-blue-500">{filteredTasks}</strong> {t("ofTotalTasks")} {totalTasks} {t("tasksWord")}
             </span>
             <button
               type="button"
               onClick={onClearFilters}
-              className="text-[11px] px-2 py-0.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 border border-rose-500/30 transition flex items-center gap-1 font-semibold"
+              className="text-[11px] px-2 py-0.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 border border-rose-500/30 transition flex items-center gap-1 font-semibold whitespace-nowrap"
             >
               <i className="fa-solid fa-rotate-left text-[10px]"></i>
               <span>{t("clearFilters")}</span>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Project, Client, Task } from "../types";
+import { Project, Client, Task, TaskStatus } from "../types";
 import { useI18n } from "../i18n";
 import { SearchableClientSelect } from "./SearchableClientSelect";
 import { ScalableProjectSelect } from "./ScalableProjectSelect";
@@ -260,6 +260,38 @@ export const EditTaskDrawer: React.FC<EditTaskDrawerProps> = ({
                       <span className="text-[10px] opacity-80">
                         {p === "P1" ? t("priorityP1") : p === "P2" ? t("priorityP2") : t("priorityP3")}
                       </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Status Selector (supports reopening completed tasks or moving between Backlog/Today/In Progress) */}
+            <div>
+              <label className="block text-xs font-semibold text-theme-textSecondary mb-1.5">
+                {t("statusLabel")}
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {(
+                  [
+                    { value: "today", label: t("statusNotStarted"), icon: "fa-regular fa-circle", active: "bg-sky-600 text-white border-sky-500 font-bold shadow-md shadow-sky-600/20", idle: "text-sky-400 border-sky-500/30 hover:bg-sky-500/10" },
+                    { value: "in_progress", label: t("statusInProgress"), icon: "fa-solid fa-play", active: "bg-amber-600 text-white border-amber-500 font-bold shadow-md shadow-amber-600/20", idle: "text-amber-500 border-amber-500/30 hover:bg-amber-500/10" },
+                    { value: "backlog", label: t("statusBacklog"), icon: "fa-solid fa-inbox", active: "bg-orange-600 text-white border-orange-500 font-bold shadow-md shadow-orange-600/20", idle: "text-orange-400 border-orange-500/30 hover:bg-orange-500/10" },
+                    { value: "done", label: t("statusDone"), icon: "fa-solid fa-circle-check", active: "bg-emerald-600 text-white border-emerald-500 font-bold shadow-md shadow-emerald-600/20", idle: "text-emerald-500 border-emerald-500/30 hover:bg-emerald-500/10" }
+                  ] as Array<{ value: TaskStatus; label: string; icon: string; active: string; idle: string }>
+                ).map((opt) => {
+                  const isSelected = status === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setStatus(opt.value)}
+                      className={`py-2 px-2 rounded-xl border text-[11px] flex items-center justify-center gap-1.5 transition-all ${
+                        isSelected ? opt.active : opt.idle
+                      }`}
+                    >
+                      <i className={`${opt.icon} text-[10px]`}></i>
+                      <span>{opt.label}</span>
                     </button>
                   );
                 })}

@@ -3,7 +3,8 @@ import { I18nProvider, useI18n } from "./i18n";
 import { ThemeProvider } from "./theme";
 import { TopBar } from "./components/TopBar";
 import { Sidebar } from "./components/Sidebar";
-import { TodayFocusView } from "./components/TodayFocusView";
+import { TodayFocusView, FocusFiltersState } from "./components/TodayFocusView";
+import { CompletedTasksView } from "./components/CompletedTasksView";
 import { ProjectDeepDive } from "./components/ProjectDeepDive";
 import { ClientsCRMView } from "./components/ClientsCRMView";
 import { QuickTaskDrawer } from "./components/QuickTaskDrawer";
@@ -13,14 +14,21 @@ import { parseImageUrls } from "./utils/imageCompressor";
 import { PinLockModal } from "./components/PinLockModal";
 import { NewProjectModal } from "./components/NewProjectModal";
 import { InstallAppModal } from "./components/InstallAppModal";
-import { Project, Client, Task, TodayFocusData } from "./types";
+import { Project, Client, Task, TodayFocusData, ActiveAppView } from "./types";
 
 const MainAppContent: React.FC = () => {
   const { lang } = useI18n();
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
-  const [activeView, setActiveView] = useState<"focus" | "project" | "clients">("focus");
+  const [activeView, setActiveView] = useState<ActiveAppView>("focus");
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [focusFilters, setFocusFilters] = useState<FocusFiltersState>({
+    projectId: "all",
+    clientId: "all",
+    status: "active",
+    type: "all",
+    searchQuery: ""
+  });
 
   const [projects, setProjects] = useState<Project[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
@@ -160,7 +168,7 @@ const MainAppContent: React.FC = () => {
       setIsQuickAddOpen(true);
     }
     const viewParam = params.get("view");
-    if (viewParam === "clients" || viewParam === "focus" || viewParam === "project") {
+    if (viewParam === "clients" || viewParam === "focus" || viewParam === "project" || viewParam === "completed") {
       setActiveView(viewParam);
     }
 
@@ -378,6 +386,7 @@ const MainAppContent: React.FC = () => {
   };
 
   const selectedProject = projects.find((p) => p.id === selectedProjectId) || projects[0];
+  const completedTasksCount = tasks.filter((t) => t.status === "done").length;
 
   return (
     <div className="min-h-screen bg-theme-page text-theme-text flex flex-col transition-colors">
@@ -404,6 +413,7 @@ const MainAppContent: React.FC = () => {
             onOpenInstallModal={() => setIsInstallModalOpen(true)}
             isAppInstalled={isAppInstalled}
             onToggleMobileSidebar={() => setIsMobileSidebarOpen((prev) => !prev)}
+            onOpenCompletedView={() => setActiveView("completed")}
           />
 
           <div className="flex-1 flex overflow-hidden relative">
@@ -425,6 +435,7 @@ const MainAppContent: React.FC = () => {
                 setIsMobileSidebarOpen(false);
               }}
               projects={projects}
+              completedCount={completedTasksCount}
               onOpenNewProject={() => {
                 setIsNewProjectModalOpen(true);
                 setIsMobileSidebarOpen(false);
@@ -442,8 +453,11 @@ const MainAppContent: React.FC = () => {
               {activeView === "focus" && (
                 <TodayFocusView
                   focusData={focusData}
+                  allTasks={tasks}
                   projects={projects}
                   clients={clients}
+                  filters={focusFilters}
+                  onFiltersChange={setFocusFilters}
                   onUpdateTaskStatus={handleUpdateTaskStatus}
                   onDeleteTask={handleDeleteTask}
                   onOpenQuickAdd={(prio) => {
@@ -453,6 +467,19 @@ const MainAppContent: React.FC = () => {
                   onEditTask={(task) => setEditingTask(task)}
                   onReorderTask={handleReorderTask}
                   onPreviewImage={handleOpenLightbox}
+                  onOpenCompletedView={() => setActiveView("completed")}
+                />
+              )}
+
+              {activeView === "completed" && (
+                <CompletedTasksView
+                  tasks={tasks}
+                  projects={projects}
+                  clients={clients}
+                  onUpdateTaskStatus={handleUpdateTaskStatus}
+                  onEditTask={(task) => setEditingTask(task)}
+                  onDeleteTask={handleDeleteTask}
+                  onBackToFocus={() => setActiveView("focus")}
                 />
               )}
 

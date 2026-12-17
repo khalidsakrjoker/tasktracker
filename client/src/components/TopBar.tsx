@@ -15,6 +15,7 @@ interface TopBarProps {
   onOpenInstallModal: () => void;
   isAppInstalled: boolean;
   onToggleMobileSidebar?: () => void;
+  onOpenCompletedView?: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -29,7 +30,8 @@ export const TopBar: React.FC<TopBarProps> = ({
   isBackingUp,
   onOpenInstallModal,
   isAppInstalled,
-  onToggleMobileSidebar
+  onToggleMobileSidebar,
+  onOpenCompletedView
 }) => {
   const { lang, setLang, t } = useI18n();
   const { theme, toggleTheme } = useTheme();
@@ -83,10 +85,15 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
 
         {/* Completed Today Count */}
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 text-xs font-semibold">
+        <button
+          type="button"
+          onClick={onOpenCompletedView}
+          title={t("completedView")}
+          className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-600 text-xs font-semibold transition cursor-pointer"
+        >
           <i className="fa-solid fa-circle-check text-xs"></i>
           <span>{completedTodayCount} {t("completedTicker")}</span>
-        </div>
+        </button>
       </div>
 
       {/* Action Controls & Settings */}

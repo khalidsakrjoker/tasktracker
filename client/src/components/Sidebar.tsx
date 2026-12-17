@@ -1,12 +1,13 @@
 import React from "react";
-import { Project } from "../types";
+import { Project, ActiveAppView } from "../types";
 import { useI18n } from "../i18n";
 
 interface SidebarProps {
-  activeView: "focus" | "project" | "clients";
+  activeView: ActiveAppView;
   selectedProjectId: number | null;
-  onSelectView: (view: "focus" | "project" | "clients", projectId?: number) => void;
+  onSelectView: (view: ActiveAppView, projectId?: number) => void;
   projects: Project[];
+  completedCount?: number;
   onOpenNewProject: () => void;
   onOpenInstallModal?: () => void;
   isAppInstalled?: boolean;
@@ -19,6 +20,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   selectedProjectId,
   onSelectView,
   projects,
+  completedCount = 0,
   onOpenNewProject,
   onOpenInstallModal,
   isAppInstalled,
@@ -27,7 +29,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const { t, lang } = useI18n();
 
-  const handleSelectWorkspace = (view: "focus" | "project" | "clients", projectId?: number) => {
+  const handleSelectWorkspace = (view: ActiveAppView, projectId?: number) => {
     onSelectView(view, projectId);
     onCloseMobile?.();
   };
@@ -92,6 +94,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
             <span className="text-[10px] bg-theme-elevated px-1.5 py-0.5 rounded text-theme-textMuted">
               Focus
+            </span>
+          </button>
+
+          <button
+            onClick={() => handleSelectWorkspace("completed")}
+            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+              activeView === "completed"
+                ? "bg-emerald-600/15 text-emerald-500 border border-emerald-500/30 font-bold"
+                : "text-theme-textSecondary hover:bg-theme-hover hover:text-theme-text"
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <i className="fa-solid fa-circle-check text-sm"></i>
+              <span>{t("completedView")}</span>
+            </div>
+            <span className="text-[10px] font-mono bg-emerald-500/15 text-emerald-500 px-1.5 py-0.5 rounded font-bold">
+              {completedCount}
             </span>
           </button>
 
